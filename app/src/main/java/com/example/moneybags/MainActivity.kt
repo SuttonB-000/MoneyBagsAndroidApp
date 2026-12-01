@@ -420,6 +420,14 @@ fun HomeScreen(modifier: Modifier = Modifier, selectedCurrency: AppCurrency = Ap
                     Spacer(modifier = Modifier.weight(1f))
                     TextButton(
                         onClick = {
+                            context.startActivity(Intent(context, HelpActivity::class.java))
+                        },
+                        colors = ButtonDefaults.textButtonColors(contentColor = SoftNeutral)
+                    ) {
+                        Text(stringResource(R.string.help))
+                    }
+                    TextButton(
+                        onClick = {
                             context.startActivity(Intent(context, SettingsActivity::class.java))
                         },
                         colors = ButtonDefaults.textButtonColors(contentColor = SoftNeutral)

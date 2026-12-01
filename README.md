@@ -2,49 +2,55 @@
 
 ## Overview
 
-Money Bags is a mobile budgeting app that gives users a visual way to organize their money. Each budget category is represented by a "money bag" with its own name and balance. Users can create bags for different purposes, add money to them, and record spending from each bag.
+Money Bags is an Android budgeting app for organizing money into named categories called money bags. The home screen shows each bag, its balance, the overall balance, and the amount left to budget.
 
 ## Features
 
-- **Visual budget categories:** Create named money bags for different purposes.
-- **Balance overview:** View each bag's balance and the combined total on the home screen.
-- **Money tracking:** Add money to a bag or subtract money to record spending.
-- **Bag management:** Create, edit, and delete bags with press-and-hold gestures.
-- **Personalization:** Choose dark mode, adjust text size, and change the displayed currency.
-- **Help:** Open a brief guide to the app's controls from Settings.
+- Create bags for categories such as groceries or savings. New bags start at zero.
+- Press and hold an empty area below the bags to create a bag. Press and hold an existing bag to edit or delete it.
+- Add income to **Left to budget** with **Add Income**.
+- Record spending by choosing **Track Spending**, tapping a bag, and entering an amount.
+- Edit a bag's balance. An increase uses funds from **Left to budget**; a decrease returns funds there. The edit dialog previews the resulting amount left to budget and prevents increasing a bag beyond the available funds.
+- Deleting a bag requires confirmation and returns its balance to **Left to budget**.
+- Open Help from the home screen or Settings for app instructions and preference explanations.
+- Use Settings to change dark mode, text size, and the displayed currency. Settings also shows the app version.
 
 ## How to Use
 
-### Create a Money Bag
+### Create and manage bags
 
-Press and hold an empty space in the bag area. Enter a name and starting amount, then tap **Add Bag**.
+Press and hold empty space below the bags to add one. Enter a name and choose **Add Bag**. To edit or delete a bag, press and hold it. Deletion requires confirmation.
 
-### Add Money or Record Spending
+### Add income and track spending
 
-Tap **+$** to add money or **−$** to record spending. Tap the bag you want to update, enter an amount, then tap **Add** or **Subtract**. The bag's balance and the combined total update automatically. The symbols on the buttons reflect the selected currency.
+Choose **Add Income** and enter a positive amount to add it to **Left to budget** and the overall balance. To record spending, choose **Track Spending**, tap the relevant bag, enter a positive amount no greater than its balance, and choose **Subtract**. Spending reduces both that bag's balance and the overall balance.
 
-### Edit or Delete a Money Bag
+### Manage the budgeted amounts
 
-Press and hold a bag to change its name or balance, then tap **Save Changes**. To remove it, tap **Delete** and confirm the deletion.
+Edit a bag's balance to move money between it and **Left to budget**. Increasing a bag's balance cannot use more than the amount available to budget. Deleting a bag returns its balance to **Left to budget**.
 
-### Change Settings
+### Change settings
 
-Tap **Settings** on the home screen to switch dark mode, adjust text size, or choose a display currency. The **Help** option gives a brief overview of the controls. The **About** section shows the app version.
+Open **Help** from the home screen for instructions about the app and its preferences. Open **Settings** to change dark mode, text size, or display currency; **About** shows the app version.
 
 ## Built With
 
-- **Kotlin** for the app's logic.
-- **Jetpack Compose** for the user interface.
-- **Material 3** for buttons, dialogs, and other interface components.
-- **SharedPreferences** for dark mode, text size, and currency settings.
-- **Gradle** for the Android build and dependencies.
+- Kotlin
+- Jetpack Compose and Material 3
+- SharedPreferences for dark mode, text size, and currency preferences
+- Gradle
 
 ## Getting Started
 
-Open the `MoneyBags` folder in Android Studio, let Gradle sync, and run the `app` configuration on an emulator or Android device running Android 7.0 (API 24) or later.
+Open the `MoneyBags` project in Android Studio, sync Gradle, then run the `app` configuration on an Android device or emulator. The minimum supported Android version is Android 7.0 (API 24).
+
+## Version
+
+The build configuration sets the app version to **0.1.1**.
 
 ## Current Limitations
 
-- Bag names and balances are kept in temporary screen state and are not saved for a fresh app launch.
-- Changing the currency changes the symbol and display format; it does not convert balances using exchange rates.
-- Subtracting money updates a bag's balance but does not create a spending history.
+- Bag names, balances, and **Left to budget** are held in screen state; they are not saved for a fresh app launch.
+- Changing currency changes display formatting only. It does not convert stored amounts using exchange rates.
+- Spending changes balances but is not saved as a transaction history.
+- The app currently has three Android activities: Main, Settings, and Help. Currency selection remains a dialog. The required secondary activity has not been added yet.

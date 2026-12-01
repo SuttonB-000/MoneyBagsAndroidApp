@@ -3,7 +3,7 @@ Project Overview
 - Application: Money Bags - Money Manager
 - Platform: Android
 - Course: SDEV264 - Final Project
-- Known version: 0.1.0 (verify against the current build configuration)
+- Current configured version: 0.1.1 (verify against the current build configuration)
 Money Bags is a visual budgeting application that allows users to organize money into individual budgeting categories represented by money bags. Rather than relying primarily on charts and graphs, the application provides a simple visual representation of category balances and allows users to track spending and add funds directly.
 Development Priorities
 - Prioritize simplicity, usability, readability, and maintainability.
@@ -18,18 +18,19 @@ The following behaviors have been established during project development. Verify
 Home Screen / Main Activity
 - Display budgeting categories as money bag icons with their associated names and balances.
 - Long-press empty space to open the Add a New Money Bag dialog.
-- Allow the user to specify a bag name and starting amount when creating a bag.
+- Allow the user to specify a bag name when creating a bag; new bags start at zero.
 - Long-press an existing bag to open its edit dialog.
 - Allow users to edit a bag's name and balance or delete the bag.
 - Require confirmation before deleting a bag.
-- Use the +$ button to initiate adding money to a bag.
-- Use the -$ button to initiate tracking spending from a bag.
-- Present contextual transaction instructions above the bottom blue bar.
+- Use **Add Income** to add money to Left to budget.
+- Use **Track Spending** to select a bag and subtract a spending amount.
+- Bag names, balances, and Left to budget currently live in screen state and do not persist for a fresh app launch.
 Settings / Secondary Activity
 - Support the existing light and dark theme options.
 - Allow users to select a currency and reflect the selected currency on the home screen and relevant monetary displays.
 - Include an About section displaying the application version.
-- Include a Help button that opens instructions organized into Money Bags and Track Spending sections.
+- Include a Help activity launched from Main; it explains the app's purpose and how preferences affect it, along with basic usage instructions.
+- Settings may also link to HelpActivity. The current manifest declares MainActivity, SettingsActivity, and HelpActivity; currency selection is a dialog. The assignment's secondary activity is still pending.
 - Ensure settings and dialogs remain readable under both themes, including Help and Select Currency.
 UI and Design Guidelines
 - Maintain the money bag visual metaphor as the central feature of the application.

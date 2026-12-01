@@ -1,33 +1,52 @@
 # TODO
 
-## Course Project Requirements
-- [ ] Add a secondary activity connected to the main activity
-- [ ] Pass information from the main activity to the secondary activity using an intent, display or use that information there.
-- [ ] Add a separate, display only help activity accesible from the main activity
-- [ ] Explain the app's purpose and how preferences affectt it in the help activity
-- [ ] Confrim that Mian, Settings, Secondary,  and help are four separate activities
+## Assignment Requirements and Status
+
+### Part 3 Deliverable
+
+The session deliverable is to add the remaining activities. The finished project must contain at least four activities with associated Intents, including all activities still missing from the project.
+
+### Main Activity
+
+- [x] Main is the launcher and initial activity where the user interacts with the app.
+
+### Preferences Activity
+
+- [x] Provide preferences with defaults on first entry.
+- [x] Retain changed preferences and show the retained values when the user returns.
+- [x] Current implementation: SettingsActivity persists dark mode, text size, and currency with SharedPreferences. Defaults are light mode, 100% text size, and USD.
+
+### Secondary Activity
+
+- [ ] Add a secondary activity tied directly to Main, bringing the app to at least four activities when combined with Main, Preferences, and Help.
+- [ ] Pass information from Main to the secondary activity with an Intent and use that information there. The proposed Budget Summary should display the overall balance, Left to budget, and each bag's balance.
+- [ ] Decide how updates made in the secondary activity will be reflected when returning to Main.
+
+### Help Activity
+
+- [x] Add a display-only Help activity opened by a button in Main.
+- [x] Explain the app's purpose and how dark mode, text size, and currency preferences affect the app.
+- [x] Retain access to Help from Settings; both entry points open the same activity.
+
+The manifest now declares MainActivity, SettingsActivity, and HelpActivity. Currency selection remains a dialog.
 
 ## App Functions
-- [ ] Save money bag names and balances so they survuve closing reoppening the app
-- [ ] Allow a user to enter a totla amount and then allocate it among money bags
-- [ ] Test Creating, Editing, deleting, adding moneu, and recording spending after persistence implementation
 
-## Possible Applications of this week's lessons
-- consider a data layer and reposistory to centralize access to saved bags
-- consider doroutines if reading or writing data requires asynchronous work
-- Identify a useful remote-data feature before adding Retrofit
-- Idnetify a useful remote-image feature before adding Coil
-- Consider dependency injection if the apps dependencies become dificult to manage
+- [ ] Persist money bag names and balances, plus Left to budget, across fresh app launches.
+- [ ] After persistence is implemented, check creating, editing, deleting, adding income, and tracking spending against the saved state.
+- [ ] Consider spending history as a future enhancement; spending currently updates balances without recording transactions.
+- [ ] Consider a short first-use walkthrough if it fits the assignment and project scope.
 
-## Found Errors that need resolved
-- [X] When tapping on the amount input box, I have to manually delete whats there, when tapping it should highlight it and then allow me to start typing over it
-- [X] place holder for Money Bag Name: should be greyyed out and say "ex: electric bill, new car, weekend getaway..."
-- [ ] change -$ to "track spending", decrease the size of +$ -- possible change that to 
-      add income, the button for -$ doesnt need to be that large. EDIT: i dont line "Add income"
-- [ ] remove "long press empty space..." text
+## Resolved Items
 
-## Possible Future Implemntations
-- Maintain a record of spending for each category
-- maybe implement a quick over view of the how to? kinda like a tutorial 
+- [x] Tapping the amount field selects its current value for replacement when editing a bag.
+- [x] The money bag name field uses a descriptive example placeholder.
+- [x] The home screen hint about long-pressing empty space was removed; Help describes the gesture.
+- [x] The main actions are labeled **Add Income** and **Track Spending**.
 
+## Optional Lessons / Future Architecture
 
+- Consider a repository if persistence is added, so screens use one place to read and update bag data.
+- Use coroutines if a future persistence implementation requires asynchronous work.
+- Identify a concrete remote-data need before adding Retrofit or another networking library.
+- Consider dependency injection only if the app's dependencies become difficult to manage.

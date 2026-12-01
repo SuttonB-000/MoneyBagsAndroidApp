@@ -1,5 +1,6 @@
 package com.example.moneybags
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -11,7 +12,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -41,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.example.moneybags.ui.theme.DeepBlue
 import com.example.moneybags.ui.theme.MoneyBagsTheme
@@ -94,8 +95,8 @@ private fun SettingsScreen(
     onCurrencySelected: (AppCurrency) -> Unit,
     onBack: () -> Unit
 ) {
+    val context = LocalContext.current
     var showCurrencyDialog by rememberSaveable { mutableStateOf(false) }
-    var showHelpDialog by rememberSaveable { mutableStateOf(false) }
 
     if (showCurrencyDialog) {
         AlertDialog(
@@ -145,48 +146,6 @@ private fun SettingsScreen(
                     )
                 ) {
                     Text(stringResource(R.string.cancel))
-                }
-            }
-        )
-    }
-
-    if (showHelpDialog) {
-        AlertDialog(
-            onDismissRequest = { showHelpDialog = false },
-            containerColor = MaterialTheme.colorScheme.surface,
-            titleContentColor = MaterialTheme.colorScheme.onSurface,
-            textContentColor = MaterialTheme.colorScheme.onSurface,
-            title = { Text(stringResource(R.string.help)) },
-            text = {
-                Column(
-                    modifier = Modifier
-                        .heightIn(max = 400.dp)
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.app_name),
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    Text("• ${stringResource(R.string.help_create_bag)}")
-                    Text("• ${stringResource(R.string.help_edit_bag)}")
-                    Text(
-                        text = stringResource(R.string.track_spending),
-                        modifier = Modifier.padding(top = 12.dp),
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    Text("• ${stringResource(R.string.help_add_money)}")
-                    Text("• ${stringResource(R.string.help_subtract_money)}")
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = { showHelpDialog = false },
-                    colors = ButtonDefaults.textButtonColors(
-                        contentColor = MaterialTheme.colorScheme.onSurface
-                    )
-                ) {
-                    Text(stringResource(R.string.close))
                 }
             }
         )
@@ -302,7 +261,7 @@ private fun SettingsScreen(
                 )
             }
             OutlinedButton(
-                onClick = { showHelpDialog = true },
+                onClick = { context.startActivity(Intent(context, HelpActivity::class.java)) },
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
                 colors = ButtonDefaults.outlinedButtonColors(
                     contentColor = MaterialTheme.colorScheme.onSurface

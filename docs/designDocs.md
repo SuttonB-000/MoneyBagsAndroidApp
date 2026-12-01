@@ -1,99 +1,61 @@
-color pallets:
-    ["#022b3a","#048ba8","#99c24d","#c7e293","#e2e8da"]  <-- "ocean misty green"
-
-    ["#05668d","#427aa1","#ebf2fa","#679436","#a5be00"] <-- "sky blue freshness"
-
-    ["476eae","48b3af","a7e399","f6ff99"]
-
 # Money Bags Design Notes
 
-## The Purpose
-  Most budgeting apps I have found, require connections to bank accounts and provide limited 1 dimmension budgeting.
-It takes the total I have and allows me to divide up what I want but lacks the ability to carry the balance over to
-the next paycheck. Most budgeting apps I have experienced are glorified spreadsheets, however money bags is built to 
-be a visualization and supports a persistent balance for each budget item. It will allow spending from specific budgets
-called "money bags". This allows users to take the lump sum in thier bank accounts and provide visual representation 
-of each budget
+## Purpose
 
-## Activities and Navigation
+Money Bags is a visual budgeting app. Money is organized into named categories represented by money bag artwork. The app is designed to help users divide a total into category balances without connecting to a bank account.
 
-| Activity | Role | Status |
-| --- | --- | --- |
-| main | display bags and handle balance changes | implemented |
-| settings | Change theeme, text size, and currency | implemented |
-| secondary (Money Allocation) | Receive the unallocated balance from Main and let the user allocate funds to a bag | planned |
-| Help | Explain the app and its preferences | Dialogue implemented, needs revised, planned |
+## Current App Structure
 
-Main opens the Money Allocation Activity with an intent containing the current unallocated balance. The secondary activity displays that amount and uses it to prevent the user from allocating more money than is available. The intent carries a snapshot of the balance when the activity opens; it does not save the balance. When the user confirms a transfer, the updated bag and unallocated balances must be saved and reflected on Main.
+| Screen or component | Current implementation |
+| --- | --- |
+| Main | Displays example bags, balances, the overall balance, and Left to budget; supports adding income, tracking spending, and bag management. |
+| Settings | Changes theme, text size, and display currency; shows About/version information. |
+| Help | A scrollable, display-only activity opened from Main or Settings, with app purpose, preference explanations, bag management, and spending instructions. |
+| Select Currency | A dialog opened from Settings. |
 
+The manifest currently declares three activities: MainActivity, SettingsActivity, and HelpActivity. MainActivity is the launcher/entry point. Settings preferences have defaults (light mode, 100% text size, USD) and are saved with SharedPreferences, so they remain selected when Settings is reopened. Currency selection is a dialog. There is no Budget Summary or separate allocation activity in the current source.
 
-### Secondary Activity -- Money Allocation
-A user will add funds to a total pool, this would represent a users bank account balance but it is not directly connected to thier bank account. From there they 
-can then add money from the total to individual bags. The unallocated money is any money not already in a bag:
-**Overall Balance = all bag balances + unallocated funds**
-the activity would work like:
-- Main shows the overall balance with the unallocated balance directly beneath it
-- Tapping allocate opens the secondary activity 
-- the secondary activity shows the available unallocated amount and lets the user assign  some of it to one bag
-- as amounts are entered, remaining un allocated amount updates confirming moves the money into those bags.
-- deleting a money bag will return it's balance to the unallocated amount
-- any new money bags created will start with a balance of 0.00, the user can then allot funds to it from the unallocated amount as a separate action
-- decreasing amounts in a money bag can be accomplished from the editing feature. If a bags balance drops, the difference from the previous amount 
-  and the new amount returns to unallocated
+## Assignment Activity Requirements
 
+The supplied course requirements call for a Main entry point, a Preferences activity with retained defaulted settings, a secondary activity that receives and uses data from Main through an Intent, and a display-only Help activity launched by a button in Main. Help must explain the app's purpose and how preferences affect it.
 
-**What -$ does in this workflow**
-- -$ will still operate as a spending tracking action. When a user selects -$ they will be asked to select a bag and enter
-  an amount. The amount reduces the value of the bag, and reduces the overall balance
+Current alignment:
 
-**Allocation flow**
-tap "allocate" --> tap bag image to allocate --> dialogue asking what amount should be added --> user enters amount --> user input is checked against guardrails --> confirmation dialogue pops up --> "confirm transfer to $bagName?" --> yes --> balance is updated for both the bag, and unallocated amounts
-- guardrails for this operation:
-  - a user cannot allocate more than the "unallocated balance"
-  - user input can only be numeric
-  
+- **Main:** implemented as the launcher activity.
+- **Preferences:** SettingsActivity currently provides defaults and retains dark mode, text size, and currency through SharedPreferences.
+- **Secondary:** not implemented. A Budget Summary is a proposed fit; it should receive the current balance information from Main through an Intent and use it to display the overall balance, Left to budget, and bag balances.
+- **Help:** implemented as a display-only activity opened from Main and Settings. It explains the app purpose and how dark mode, text size, and currency preferences affect the app.
 
-**fund reduction -- not spending**
-long press on a money bag --> edit screen appears --> user edits balance to less than it was --> difference returns to the unallocated amount
-- guardrails for this operation:
-  - a user cannot enter values less than 0
-  - user input can only be numeric
+The secondary activity is the remaining missing activity for the minimum of four. It should receive current balance information from Main through an Intent and use that data in its display.
 
-**Money Bag Editing** 
-- a user may increase amounts from the edit screen but the increase amount exceed the unallocated amount
+## Money Flow
 
-**issues**
---issue? **+$** already handles this => change it so that **+$** adds money to the unallocated amount which will influence the presented overall balance 
-    this is a better and more logical flow. Money comes in from a paycheck and is recorded, then the user can choose which budget item gets allocated
+The home screen tracks an overall balance as the sum of bag balances and Left to budget:
 
+**Overall Balance = all bag balances + Left to budget**
 
-## Data handling 
-Bag names and balances currently live in Main's compose screen state. They are not saved across a fresh app launch.
-Settings are saced with sharedpreferences through appPreferences
+- **Add Income** adds a positive amount to Left to budget and the overall balance.
+- Editing a bag to a higher balance moves the difference from Left to budget into that bag. The increase cannot exceed available funds.
+- Editing a bag to a lower balance returns the difference to Left to budget.
+- Deleting a bag returns its balance to Left to budget after confirmation.
+- **Track Spending** subtracts a positive amount from a selected bag and the overall balance. The amount cannot exceed that bag's balance.
+- Newly created bags start with a zero balance.
 
-## Planned Data Layer
-A repository would provide one place for Main and Secondary to read and update money bags. The screens would ask
-the repo for the bag data, then the repository would handle whichever persistant storage chosen
+Inputs are parsed as decimal amounts, limited to two fractional digits and a maximum of 999,999,999.99. Bag balance editing accepts zero or greater. Income and spending transactions require a positive amount.
 
-main and secondary --> Bag repository --> persistent storage
+## Interaction and Visual Design
 
-unallocated amounts should also survive closing and repopening the app
+- Long-press an empty area below the bags to create a bag; long-press a bag to edit or delete it.
+- The bag artwork is the central visual metaphor. Blue header and bottom bar styling and the existing blue/green palette are retained.
+- Dark mode and text size are user preferences. Currency is a display preference, not an exchange-rate conversion.
+- Settings preferences are saved with SharedPreferences. Bag names, bag balances, and Left to budget are Compose screen state and are not saved for a fresh app launch.
 
-this is a planned design, not an implemented feature. Decide storage metho before describing it as part of the app
+## Future Design Work
 
-## Design Decisions 
-### Money Bags
-The money bags represent budget line items or categories such as Grocereies, Fuel, or Saving for a vacation. The money bags represent 
-those categories 
-### Long Press Controls
-Instead of using more buttons to access bag controls. A long press was implemented. This decision allows for better visibility of the 
-main screen, and reduced visual clutter. A long press in an empty spot allows the user to create a new money bag (a budget category),
-while a long press on an already existing money bag opens a menu that allows a user to edit that bag (that budget category)
-### Color Schemes, themes, and typography
-The current color scheme uses green and blue, and some shades between those. I believe green is neccessary because of its correalation
-with dollar bills, while the blue is a calming color. The currect color scheme is not set in stone, and may change in the 
-future. 
-### Currency Symbol Changes but alreay existing values do not convert
-When changing the currency symbols the values do not convert. This is solely to reduce complexity. The exchange can vary and would
-require to outside access. This is personal finance app, but not a currency converter. It is assumed users of this
-app will be tracking one currency.
+Persistence for bags and Left to budget remains an open feature. A repository and persistent store could centralize access if the project proceeds with that feature, but neither is currently implemented. A separate Budget Summary screen/activity and a separate Help activity appear in the project TODO; confirm they are required by the assignment before implementing them. Any future summary should reflect current balances, and any allocation flow must preserve the balance relationship above.
+
+Spending history and a tutorial are possible future enhancements. Currency conversion is outside the current design; changing the display currency must not silently alter stored amounts.
+
+## Design Rationale
+
+Money bags represent budget categories such as groceries, fuel, or vacation savings. Long-press actions avoid adding controls to every bag and keep the home screen visually simple. Blue is used for a calm interface and green connects to the money metaphor. The current palette may be refined while preserving the established theme.
