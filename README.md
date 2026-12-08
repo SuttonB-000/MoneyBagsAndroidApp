@@ -10,6 +10,7 @@ Money Bags is an Android budgeting app for organizing money into named categorie
 - Press and hold an empty area below the bags to create a bag. Press and hold an existing bag to edit or delete it.
 - Add income to **Left to budget** with **Add Income**.
 - Record spending by choosing **Track Spending**, tapping a bag, and entering an amount.
+- Open **History** to review recorded income and spending, including totals and timestamps.
 - Edit a bag's balance. An increase uses funds from **Left to budget**; a decrease returns funds there. The edit dialog previews the resulting amount left to budget and prevents increasing a bag beyond the available funds.
 - Deleting a bag requires confirmation and returns its balance to **Left to budget**.
 - Open Help from the home screen or Settings for app instructions and preference explanations.
@@ -29,6 +30,10 @@ Choose **Add Income** and enter a positive amount to add it to **Left to budget*
 
 Edit a bag's balance to move money between it and **Left to budget**. Increasing a bag's balance cannot use more than the amount available to budget. Deleting a bag returns its balance to **Left to budget**.
 
+### Review activity
+
+Choose **History** on the home screen to view saved income and spending records, with timestamps and totals.
+
 ### Change settings
 
 Open **Help** from the home screen for instructions about the app and its preferences. Open **Settings** to change dark mode, text size, or display currency; **About** shows the app version.
@@ -37,7 +42,7 @@ Open **Help** from the home screen for instructions about the app and its prefer
 
 - Kotlin
 - Jetpack Compose and Material 3
-- SharedPreferences for dark mode, text size, and currency preferences
+- SharedPreferences for appearance and currency preferences, budget balances, and transaction history
 - Gradle
 
 ## Getting Started
@@ -50,7 +55,6 @@ The build configuration sets the app version to **0.1.1**.
 
 ## Current Limitations
 
-- Bag names, balances, and **Left to budget** are held in screen state; they are not saved for a fresh app launch.
+- Budget data and transaction history are stored locally on the device; they do not sync across devices and cannot be exported.
 - Changing currency changes display formatting only. It does not convert stored amounts using exchange rates.
-- Spending changes balances but is not saved as a transaction history.
-- The app currently has three Android activities: Main, Settings, and Help. Currency selection remains a dialog. The required secondary activity has not been added yet.
+- The app has four Android activities: Main, Settings, Help, and Transaction History. Currency selection remains a dialog.

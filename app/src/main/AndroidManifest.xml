@@ -24,6 +24,11 @@
             android:label="@string/help"
             android:theme="@style/Theme.MoneyBags" />
         <activity
+            android:name=".TransactionHistoryActivity"
+            android:exported="false"
+            android:label="@string/transaction_history"
+            android:theme="@style/Theme.MoneyBags" />
+        <activity
             android:name=".MainActivity"
             android:exported="true"
             android:label="@string/app_name"

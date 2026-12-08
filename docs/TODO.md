@@ -18,9 +18,9 @@ The session deliverable is to add the remaining activities. The finished project
 
 ### Secondary Activity
 
-- [ ] Add a secondary activity tied directly to Main, bringing the app to at least four activities when combined with Main, Preferences, and Help.
-- [ ] Pass information from Main to the secondary activity with an Intent and use that information there. The proposed Budget Summary should display the overall balance, Left to budget, and each bag's balance.
-- [ ] Decide how updates made in the secondary activity will be reflected when returning to Main.
+- [x] Add a secondary Transaction History activity tied directly to Main.
+- [x] Pass the transaction records from Main through an Intent and display the income and spending entries with timestamps and totals.
+- [x] Save transaction history with the budget data across fresh app launches.
 
 ### Help Activity
 
@@ -28,13 +28,13 @@ The session deliverable is to add the remaining activities. The finished project
 - [x] Explain the app's purpose and how dark mode, text size, and currency preferences affect the app.
 - [x] Retain access to Help from Settings; both entry points open the same activity.
 
-The manifest now declares MainActivity, SettingsActivity, and HelpActivity. Currency selection remains a dialog.
+The manifest now declares four activities: MainActivity, SettingsActivity, HelpActivity, and TransactionHistoryActivity. Currency selection remains a dialog.
 
 ## App Functions
 
-- [ ] Persist money bag names and balances, plus Left to budget, across fresh app launches.
-- [ ] After persistence is implemented, check creating, editing, deleting, adding income, and tracking spending against the saved state.
-- [ ] Consider spending history as a future enhancement; spending currently updates balances without recording transactions.
+- [x] Persist money bag names and balances, Left to budget, and transaction history across fresh app launches.
+- [ ] Check creating, editing, deleting, adding income, and tracking spending across fresh launches to confirm saved state remains consistent.
+- [ ] Consider richer history features such as filtering or deleting entries; the initial history view lists all entries.
 - [ ] Consider a short first-use walkthrough if it fits the assignment and project scope.
 
 ## Resolved Items
@@ -46,7 +46,7 @@ The manifest now declares MainActivity, SettingsActivity, and HelpActivity. Curr
 
 ## Optional Lessons / Future Architecture
 
-- Consider a repository if persistence is added, so screens use one place to read and update bag data.
-- Use coroutines if a future persistence implementation requires asynchronous work.
+- Consider a repository if data storage grows beyond the current SharedPreferences snapshot, so screens still use one place to read and update budget data.
+- Use coroutines if future storage work requires asynchronous operations.
 - Identify a concrete remote-data need before adding Retrofit or another networking library.
 - Consider dependency injection only if the app's dependencies become difficult to manage.

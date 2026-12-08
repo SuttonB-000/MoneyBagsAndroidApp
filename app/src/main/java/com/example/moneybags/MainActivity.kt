@@ -7,7 +7,10 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -27,9 +30,12 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import java.math.BigDecimal
+import org.json.JSONArray
+import org.json.JSONObject
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
@@ -38,6 +44,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.WindowInsets
@@ -46,6 +53,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -54,6 +62,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -95,9 +108,19 @@ fun HomeScreen(modifier: Modifier = Modifier, selectedCurrency: AppCurrency = Ap
     val context = LocalContext.current
     val groceries = stringResource(R.string.example_groceries)
     val savings = stringResource(R.string.example_savings)
-    var bagNames by rememberSaveable { mutableStateOf(arrayListOf(groceries, savings)) }
-    var bagAmounts by rememberSaveable { mutableStateOf(arrayListOf("0.00", "0.00")) }
-    var unallocatedAmount by rememberSaveable { mutableStateOf("0.00") }
+    val helpLabel = stringResource(R.string.help)
+    val settingsLabel = stringResource(R.string.settings)
+    val initialBudget = remember(context, groceries, savings) {
+        BudgetStorage.load(context) ?: BudgetSnapshot(
+            bagNames = arrayListOf(groceries, savings),
+            bagAmounts = arrayListOf("0.00", "0.00"),
+            unallocatedAmount = "0.00",
+            transactionHistoryJson = "[]"
+        )
+    }
+    var bagNames by rememberSaveable { mutableStateOf(ArrayList(initialBudget.bagNames)) }
+    var bagAmounts by rememberSaveable { mutableStateOf(ArrayList(initialBudget.bagAmounts)) }
+    var unallocatedAmount by rememberSaveable { mutableStateOf(initialBudget.unallocatedAmount) }
     var editingBagIndex by rememberSaveable { mutableStateOf<Int?>(null) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     var showNewBag by rememberSaveable { mutableStateOf(false) }
@@ -111,6 +134,15 @@ fun HomeScreen(modifier: Modifier = Modifier, selectedCurrency: AppCurrency = Ap
     var showMoneyAction by rememberSaveable { mutableStateOf(false) }
     var subtractingMoney by rememberSaveable { mutableStateOf(false) }
     var transactionAmount by rememberSaveable { mutableStateOf("") }
+    var transactionHistoryJson by rememberSaveable {
+        mutableStateOf(initialBudget.transactionHistoryJson)
+    }
+    LaunchedEffect(bagNames, bagAmounts, unallocatedAmount, transactionHistoryJson) {
+        BudgetStorage.save(
+            context,
+            BudgetSnapshot(bagNames, bagAmounts, unallocatedAmount, transactionHistoryJson)
+        )
+    }
     val parsedAmount = newAmount.text.toBigDecimalOrNull()
     val exceedsAvailableFunds = editingBagIndex?.let { index ->
         parsedAmount != null &&
@@ -130,6 +162,14 @@ fun HomeScreen(modifier: Modifier = Modifier, selectedCurrency: AppCurrency = Ap
     val currencySymbol = selectedCurrency.symbol
     val bagGridState = rememberLazyGridState()
     val coroutineScope = rememberCoroutineScope()
+    val openNewBag: () -> Unit = {
+        waitingForBag = false
+        editingBagIndex = null
+        confirmDelete = false
+        newName = ""
+        newAmount = TextFieldValue()
+        showNewBag = true
+    }
     LaunchedEffect(amountFocusRequests) {
         if (amountFocusRequests > 0) {
             // Let the tap place the cursor before selecting the full amount.
@@ -360,6 +400,12 @@ fun HomeScreen(modifier: Modifier = Modifier, selectedCurrency: AppCurrency = Ap
                     enabled = amountIsValid,
                     onClick = {
                         if (amountIsValid && amountToMove != null) {
+                            transactionHistoryJson = appendTransaction(
+                                transactionHistoryJson,
+                                type = if (subtractingMoney) "spending" else "income",
+                                amount = amountToMove,
+                                bagName = if (subtractingMoney) bagNames[requireNotNull(index)] else null
+                            )
                             if (subtractingMoney) {
                                 bagAmounts = ArrayList(bagAmounts).apply {
                                     set(requireNotNull(index), (currentAmount - amountToMove).setScale(2).toPlainString())
@@ -420,19 +466,46 @@ fun HomeScreen(modifier: Modifier = Modifier, selectedCurrency: AppCurrency = Ap
                     Spacer(modifier = Modifier.weight(1f))
                     TextButton(
                         onClick = {
-                            context.startActivity(Intent(context, HelpActivity::class.java))
+                            context.startActivity(
+                                Intent(context, TransactionHistoryActivity::class.java).apply {
+                                    putExtra(TransactionHistoryActivity.EXTRA_HISTORY, transactionHistoryJson)
+                                }
+                            )
                         },
                         colors = ButtonDefaults.textButtonColors(contentColor = SoftNeutral)
                     ) {
-                        Text(stringResource(R.string.help))
+                        Text(stringResource(R.string.transaction_history))
+                    }
+                    TextButton(
+                        onClick = {
+                            context.startActivity(Intent(context, HelpActivity::class.java))
+                        },
+                        modifier = Modifier.semantics {
+                            contentDescription = helpLabel
+                        },
+                        contentPadding = PaddingValues(horizontal = 8.dp),
+                        colors = ButtonDefaults.textButtonColors(contentColor = SoftNeutral)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(24.dp)
+                                .border(1.dp, SoftNeutral, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("?", style = MaterialTheme.typography.bodyMedium)
+                        }
                     }
                     TextButton(
                         onClick = {
                             context.startActivity(Intent(context, SettingsActivity::class.java))
                         },
+                        modifier = Modifier.semantics {
+                            contentDescription = settingsLabel
+                        },
+                        contentPadding = PaddingValues(horizontal = 8.dp),
                         colors = ButtonDefaults.textButtonColors(contentColor = SoftNeutral)
                     ) {
-                        Text(stringResource(R.string.settings))
+                        Text("⚙", style = MaterialTheme.typography.titleLarge)
                     }
                 }
             }
@@ -512,12 +585,7 @@ fun HomeScreen(modifier: Modifier = Modifier, selectedCurrency: AppCurrency = Ap
                 state = bagGridState,
                 modifier = Modifier.fillMaxWidth().weight(1f).pointerInput(Unit) {
                     detectTapGestures(onLongPress = {
-                        waitingForBag = false
-                        editingBagIndex = null
-                        confirmDelete = false
-                        newName = ""
-                        newAmount = TextFieldValue()
-                        showNewBag = true
+                        openNewBag()
                     })
                 },
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -546,6 +614,33 @@ fun HomeScreen(modifier: Modifier = Modifier, selectedCurrency: AppCurrency = Ap
                         }
                     )
                 }
+                item(key = "add_bag") {
+                    OutlinedButton(
+                        onClick = openNewBag,
+                        modifier = Modifier.fillMaxWidth().height(140.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = MaterialTheme.colorScheme.onSurface
+                        )
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = "+",
+                                modifier = Modifier.clearAndSetSemantics { },
+                                style = MaterialTheme.typography.headlineLarge
+                            )
+                            Text(
+                                text = stringResource(R.string.create_bag),
+                                style = MaterialTheme.typography.titleMedium,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                }
             }
             if (waitingForBag) {
                 Row(
@@ -569,6 +664,23 @@ fun HomeScreen(modifier: Modifier = Modifier, selectedCurrency: AppCurrency = Ap
     }
 }
 
+private fun appendTransaction(
+    historyJson: String,
+    type: String,
+    amount: BigDecimal,
+    bagName: String?
+): String {
+    val history = JSONArray(historyJson)
+    history.put(
+        JSONObject()
+            .put("type", type)
+            .put("amount", amount.setScale(2).toPlainString())
+            .put("bagName", bagName ?: "")
+            .put("timestamp", System.currentTimeMillis())
+    )
+    return history.toString()
+}
+
 @Composable
 private fun ExampleMoneyBag(
     name: String,
@@ -584,7 +696,12 @@ private fun ExampleMoneyBag(
             contentDescription = null,
             modifier = Modifier.size(140.dp)
         )
-        Text(text = name, style = MaterialTheme.typography.titleMedium)
+        Text(
+            text = name,
+            modifier = Modifier.fillMaxWidth(),
+            style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center
+        )
         Text(
             text = amount,
             style = MaterialTheme.typography.bodyLarge

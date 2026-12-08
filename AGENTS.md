@@ -24,20 +24,21 @@ Home Screen / Main Activity
 - Require confirmation before deleting a bag.
 - Use **Add Income** to add money to Left to budget.
 - Use **Track Spending** to select a bag and subtract a spending amount.
-- Bag names, balances, and Left to budget currently live in screen state and do not persist for a fresh app launch.
+- Use **History** to view the saved income and spending records.
+- Bag names, balances, Left to budget, and transaction history are saved locally in a SharedPreferences JSON snapshot.
 Settings / Secondary Activity
 - Support the existing light and dark theme options.
 - Allow users to select a currency and reflect the selected currency on the home screen and relevant monetary displays.
 - Include an About section displaying the application version.
 - Include a Help activity launched from Main; it explains the app's purpose and how preferences affect it, along with basic usage instructions.
-- Settings may also link to HelpActivity. The current manifest declares MainActivity, SettingsActivity, and HelpActivity; currency selection is a dialog. The assignment's secondary activity is still pending.
+- Settings may also link to HelpActivity. The current manifest declares MainActivity, SettingsActivity, HelpActivity, and TransactionHistoryActivity; currency selection is a dialog.
 - Ensure settings and dialogs remain readable under both themes, including Help and Select Currency.
 UI and Design Guidelines
 - Maintain the money bag visual metaphor as the central feature of the application.
 - Use the existing color palette and theme definitions. Do not introduce unrelated colors or hard-coded theme overrides.
 - Preserve the established blue header and bottom bar styling unless requested otherwise.
 - Use the existing DM Sans typography and established title emphasis.
-- Keep the +$ and -$ labels consistent with the existing interface.
+- Keep the **Add Income** and **Track Spending** labels consistent with the existing interface.
 - Ensure labels, placeholders, dialog text, buttons, and icons have sufficient contrast in light and dark modes.
 - Preserve the established long-press interactions and provide discoverable instructions in Help.
 - Reuse existing drawable assets, including the money bag artwork, and follow Android resource naming conventions.
@@ -66,6 +67,7 @@ For relevant changes, manually verify:
 - [ ] A new money bag can be created using a long press on empty space.
 - [ ] Existing bags can be edited and deleted with confirmation; cancellation preserves the bag.
 - [ ] Adding money and tracking spending update the correct balance.
+- [ ] The History activity shows income and spending records with correct timestamps and totals.
 - [ ] Invalid input is handled without crashing or unintentionally changing balances.
 - [ ] Home and Settings navigation works correctly.
 - [ ] Light and dark modes display readable labels, dialogs, and buttons.
@@ -73,6 +75,7 @@ For relevant changes, manually verify:
 - [ ] Help instructions match actual controls and behavior.
 - [ ] The About section displays the intended version.
 - [ ] Existing state and persistence behavior have not regressed.
+- [ ] Bags, balances, Left to budget, and transaction history survive a fresh app launch and remain consistent with each other.
 - [ ] Resource references resolve after moving or renaming files.
 Report validation results and any checks that could not be performed.
 Documentation
@@ -91,4 +94,13 @@ Change Management
 - Do not commit credentials, signing keys, local configuration, or generated build outputs.
 - After implementation, summarize changed files, behavior changes, validation results, and unresolved issues or assumptions.
 Scope and Verification Notes
-This guidance is based on the project's established development discussions. The repository was not available for inspection when this file was created. Verify the exact package names, module layout, programming language, UI framework, storage implementation, SDK levels, dependency versions, build tasks, and assignment requirements against the current repository before relying on them. The source code and explicit developer instructions take precedence over outdated descriptions in this file.
+Current project configuration: `:app` module, package/application ID `com.example.moneybags`, Kotlin with Jetpack Compose and Material 3, min SDK 24, compile/target SDK 37, and version 0.1.1. Settings and budget data use separate SharedPreferences stores; budget data is saved as a JSON snapshot containing bags, Left to budget, and transaction history. Recheck these details against source when configuration changes. The source code and explicit developer instructions take precedence over outdated descriptions in this file.
+
+## Session Handoff — 2026-11-30
+
+- Added `HelpActivity`, launched from Main and Settings. It is display-only and explains the app purpose, controls, and preference effects.
+- Added `TransactionHistoryActivity` as the fourth activity. Main passes transaction records through an Intent; successful Add Income and Track Spending operations create timestamped records, and History displays the entries and income/spending totals.
+- Added `BudgetStorage` to persist bag names, balances, Left to budget, and transaction history together as a JSON snapshot in SharedPreferences.
+- Updated README and docs to reflect the current four-activity app, transaction history, and persistence. Main also now uses a gear button for Settings, a circled question-mark button for Help, and centered bag names.
+- Created `MoneyBags_Submission.zip` without `AGENTS.md`, local configuration, IDE files, Git metadata, or build caches. It includes an empty top-level `screenshots/` folder. The archive passed `unzip -t`.
+- `git diff --check` passed during the session. The user checked the app's functions before persistence was added. A Gradle build was not run, and persistence across a fresh app launch still needs verification; keep the related TODO item open until checked.

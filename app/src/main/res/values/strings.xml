@@ -34,6 +34,12 @@
     <string name="help_bags_title">Manage Money Bags</string>
     <string name="help_preferences_title">Preferences</string>
     <string name="help_preferences_text">Dark Mode changes the app colors. Text Size adjusts the size of text throughout the app. Currency changes how amounts are displayed; it does not convert balances between currencies.</string>
+    <string name="transaction_history">History</string>
+    <string name="total_income">Total income: %1$s</string>
+    <string name="total_spending">Total spending: %1$s</string>
+    <string name="no_transactions">No income or spending has been recorded yet.</string>
+    <string name="income_entry">Income</string>
+    <string name="spending_entry">Spending · %1$s</string>
     <string name="close">Close</string>
     <string name="version_label">Version %1$s</string>
     <string name="back">Back</string>
