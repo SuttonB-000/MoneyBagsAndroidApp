@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Money Bags — grouped bags"><title>Money Bags — grouped bags</title><rect width="512" height="512" fill="#022B3A"/><g transform="translate(91 68) rotate(-9 100 145) scale(1.06)">
+ <path d="M73 81 C72 68 57 52 53 37 C51 29 58 26 66 31 C77 39 80 29 91 30 C104 31 104 38 115 32 C125 25 140 28 138 38 C135 56 122 68 123 81 C125 96 142 108 153 126 C171 153 187 181 182 207 C177 238 146 249 101 249 C58 249 28 241 21 216 C12 187 28 158 45 134 C58 114 74 97 73 81 Z" fill="#99C24D" stroke="#022B3A" stroke-width="8" stroke-linejoin="round"/>
+ <path d="M138 114 C157 156 167 185 154 213 C145 232 123 240 83 244 C130 252 172 238 179 211 C186 183 170 152 153 126 Z" fill="#022B3A" opacity=".1"/>
+ <g fill="none" stroke="#022B3A" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M71 47 Q82 61 82 72 M119 45 Q109 59 110 72" stroke-width="4" opacity=".45"/>
+ <path d="M69 104 Q59 114 54 127 M122 104 Q136 116 141 131" stroke-width="4" opacity=".35"/>
+ </g></g><g transform="translate(213 151) rotate(7 100 145) scale(1.04)">
+ <path d="M73 81 C72 68 57 52 53 37 C51 29 58 26 66 31 C77 39 80 29 91 30 C104 31 104 38 115 32 C125 25 140 28 138 38 C135 56 122 68 123 81 C125 96 142 108 153 126 C171 153 187 181 182 207 C177 238 146 249 101 249 C58 249 28 241 21 216 C12 187 28 158 45 134 C58 114 74 97 73 81 Z" fill="#C7E293" stroke="#022B3A" stroke-width="8" stroke-linejoin="round"/>
+ <path d="M138 114 C157 156 167 185 154 213 C145 232 123 240 83 244 C130 252 172 238 179 211 C186 183 170 152 153 126 Z" fill="#022B3A" opacity=".1"/>
+ <g fill="none" stroke="#022B3A" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M71 47 Q82 61 82 72 M119 45 Q109 59 110 72" stroke-width="4" opacity=".45"/>
+ <path d="M69 104 Q59 114 54 127 M122 104 Q136 116 141 131" stroke-width="4" opacity=".35"/>
+ </g></g></svg>

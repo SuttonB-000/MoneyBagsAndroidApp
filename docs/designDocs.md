@@ -69,6 +69,17 @@ The implementation is in `MainActivity.kt`. `AddBagTileTest.kt` adds five emulat
 
 **Test tooling:** The test-only Espresso dependency was updated from 3.5.1 to 3.7.0 because the older version failed on the API 37 emulator before UI assertions could run. No app runtime dependency was added. Test budget preferences use an isolated name, but Gradle removed the app installation after connected tests. The debug app was reinstalled for the preview; preservation of any pre-test emulator budget data was not verified. Future emulator tests should isolate the entire app installation, not only preference names.
 
+### Launcher Icon
+
+The approved launcher design uses two overlapping green bags on a deep-blue background. The bags retain the softer fabric shapes, gathered openings, subtle folds, and shading from the refined draft; the ties and bows have been removed. The grouped bags connect the icon to the app's category-based budgeting approach without using a currency-specific symbol. The editable artwork is saved in `docs/assets/moneybags-launcher.svg`.
+
+- **Adaptive icon:** Separate background and foreground vector drawables replace the Android template artwork. The foreground includes padding to preserve the approved composition within the launcher's visible mask.
+- **Themed icon:** A separate monochrome vector supplies the two bag silhouettes for launchers that support themed icons.
+- **Older Android versions:** Density-specific WebP assets provide rounded-square and circular versions for API 24–25. The rounded-square version retains the draft's rounded corners. On adaptive-icon launchers, the device or launcher determines the outer shape, so the same artwork may appear circular rather than rounded-square.
+- **Scope:** Only launcher artwork and related resources changed; the money bag illustration inside the app, budgeting behavior, preferences, application ID, and app version remain unchanged.
+
+The debug build, existing local unit test, lint, and four asset checks passed. The asset checks cover the background color, preservation of the approved vector paths, monochrome resource references, and legacy image sizes/transparency. The installed adaptive icon was visually checked in the API 37 emulator's App info screen. Older-Android launcher rendering and system-themed icon rendering have not been exercised on a device.
+
 ## Future Design Work
 
 The current SharedPreferences snapshot is a simple local persistence solution. A repository or database could be considered if the data model grows. A future summary or allocation screen should preserve the balance relationship above.
