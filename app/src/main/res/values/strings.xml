@@ -24,7 +24,7 @@
     <string name="currency_gbp">British Pound Sterling (GBP)</string>
     <string name="about">About</string>
     <string name="help">Help</string>
-    <string name="help_create_bag">Press and hold empty space below the bags to create a new bag.</string>
+    <string name="help_create_bag">Tap the Add Bag tile, or press and hold empty space below the bags to create a new bag.</string>
     <string name="help_edit_bag">Press and hold a bag to edit or delete it.</string>
     <string name="track_spending">Track Spending</string>
     <string name="help_add_money">Tap Add Income and enter an amount to add it to Left to budget.</string>
@@ -62,4 +62,13 @@
     <string name="delete_bag">Delete</string>
     <string name="delete_bag_title">Delete Money Bag?</string>
     <string name="delete_bag_message">Delete “%1$s”? Its balance will return to Left to budget.</string>
+    <string name="budget_load_failed">Unable to load saved budget</string>
+    <string name="budget_preserved">Your saved data has not been changed. Retry after restoring the snapshot, or explicitly reset to start again.</string>
+    <string name="retry">Retry</string>
+    <string name="reset_failed">Reset could not be completed. The original snapshot has not been replaced.</string>
+    <string name="reset_budget">Reset budget</string>
+    <string name="confirm_reset">Reset and start again</string>
+    <string name="reset_budget_warning">Start a new budget? The unreadable snapshot will be kept locally as a recovery copy. If the copy cannot be saved, the original will not be replaced.</string>
+    <string name="edit_bag_action">Edit %1$s</string>
+    <string name="spend_bag_action">Select %1$s for spending</string>
 </resources>

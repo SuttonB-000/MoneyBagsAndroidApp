@@ -14,10 +14,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Divider
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -26,10 +26,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.moneybags.ui.theme.DeepBlue
@@ -41,20 +41,29 @@ import java.text.DateFormat
 import java.util.Date
 
 class TransactionHistoryActivity : ComponentActivity() {
+    companion object {
+        const val EXTRA_HISTORY_JSON = "com.example.moneybags.extra.HISTORY_JSON"
+    }
+
     private var darkModeEnabled by mutableStateOf(false)
     private var textScale by mutableStateOf(AppPreferences.DEFAULT_TEXT_SCALE)
     private var selectedCurrency by mutableStateOf(AppCurrency.USD)
-    private var historyJson by mutableStateOf("[]")
+    private var loadResult by mutableStateOf<BudgetLoadResult>(BudgetLoadResult.Missing)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        historyJson = intent.getStringExtra(EXTRA_HISTORY) ?: "[]"
+        // Load before restoring the lazy list so an empty first frame cannot reset its scroll position.
+        loadResult = BudgetStorage.load(this)
+        val passedHistory = intent.getStringExtra(EXTRA_HISTORY_JSON)
         updatePreferences()
         enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         setContent {
             MoneyBagsTheme(darkTheme = darkModeEnabled, textScale = textScale) {
                 TransactionHistoryScreen(
-                    historyJson = historyJson,
+                    historyJson = passedHistory
+                        ?: (loadResult as? BudgetLoadResult.Success)?.snapshot?.transactionHistoryJson
+                        ?: "[]",
+                    loadFailed = passedHistory == null && loadResult is BudgetLoadResult.Failure,
                     currency = selectedCurrency,
                     onBack = { finish() }
                 )
@@ -71,10 +80,6 @@ class TransactionHistoryActivity : ComponentActivity() {
         darkModeEnabled = AppPreferences.isDarkModeEnabled(this)
         textScale = AppPreferences.getTextScale(this)
         selectedCurrency = AppPreferences.getCurrency(this)
-    }
-
-    companion object {
-        const val EXTRA_HISTORY = "transaction_history_json"
     }
 }
 
@@ -104,10 +109,11 @@ private fun readTransactions(historyJson: String): List<TransactionRecord> = try
 @Composable
 private fun TransactionHistoryScreen(
     historyJson: String,
+    loadFailed: Boolean,
     currency: AppCurrency,
     onBack: () -> Unit
 ) {
-    val records = readTransactions(historyJson)
+    val records = remember(historyJson) { readTransactions(historyJson) }
     val formatter = currency.formatter()
     val totalIncome = records
         .filter { it.type == "income" }
@@ -142,28 +148,37 @@ private fun TransactionHistoryScreen(
             }
         }
     ) { innerPadding ->
-        Column(
+        LazyColumn(
             modifier = Modifier
                 .padding(innerPadding)
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp, vertical = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(
-                stringResource(R.string.total_income, formatter.format(totalIncome)),
-                style = MaterialTheme.typography.titleMedium
-            )
-            Text(
-                stringResource(R.string.total_spending, formatter.format(totalSpending)),
-                style = MaterialTheme.typography.titleMedium
-            )
-            Divider(modifier = Modifier.padding(vertical = 4.dp))
-
-            if (records.isEmpty()) {
-                Text(stringResource(R.string.no_transactions))
+            if (!loadFailed) {
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(
+                            stringResource(R.string.total_income, formatter.format(totalIncome)),
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text(
+                            stringResource(R.string.total_spending, formatter.format(totalSpending)),
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                    }
+                }
+            }
+            if (loadFailed) {
+                item {
+                    Text(stringResource(R.string.budget_load_failed))
+                    Text(stringResource(R.string.budget_preserved))
+                }
+            } else if (records.isEmpty()) {
+                item { Text(stringResource(R.string.no_transactions)) }
             } else {
-                records.asReversed().forEach { record ->
+                items(records.asReversed()) { record ->
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -184,7 +199,7 @@ private fun TransactionHistoryScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                         )
-                        Divider()
+                        HorizontalDivider()
                     }
                 }
             }

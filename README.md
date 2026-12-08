@@ -7,7 +7,7 @@ Money Bags is an Android budgeting app for organizing money into named categorie
 ## Features
 
 - Create bags for categories such as groceries or savings. New bags start at zero.
-- Press and hold an empty area below the bags to create a bag. Press and hold an existing bag to edit or delete it.
+- Tap the **Add Bag** tile, or press and hold an empty area below the bags, to create a bag. Press and hold an existing bag to edit or delete it.
 - Add income to **Left to budget** with **Add Income**.
 - Record spending by choosing **Track Spending**, tapping a bag, and entering an amount.
 - Open **History** to review recorded income and spending, including totals and timestamps.
@@ -20,7 +20,7 @@ Money Bags is an Android budgeting app for organizing money into named categorie
 
 ### Create and manage bags
 
-Press and hold empty space below the bags to add one. Enter a name and choose **Add Bag**. To edit or delete a bag, press and hold it. Deletion requires confirmation.
+Tap the **Add Bag** tile, or press and hold empty space below the bags, to add one. Enter a name and choose **Add Bag**. To edit or delete a bag, press and hold it. Deletion requires confirmation.
 
 ### Add income and track spending
 
@@ -56,5 +56,6 @@ The build configuration sets the app version to **0.1.1**.
 ## Current Limitations
 
 - Budget data and transaction history are stored locally on the device; they do not sync across devices and cannot be exported.
+- If a saved budget cannot be read, editing is blocked instead of replacing it. Use **Retry** after restoring the snapshot, or confirm **Reset budget** to start again. A reset keeps the unreadable snapshot as a local recovery copy; there is no in-app repair/export tool.
 - Changing currency changes display formatting only. It does not convert stored amounts using exchange rates.
 - The app has four Android activities: Main, Settings, Help, and Transaction History. Currency selection remains a dialog.

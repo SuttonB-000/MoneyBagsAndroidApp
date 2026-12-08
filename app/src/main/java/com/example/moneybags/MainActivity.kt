@@ -8,6 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -33,9 +34,6 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
-import java.math.BigDecimal
-import org.json.JSONArray
-import org.json.JSONObject
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
@@ -110,17 +108,35 @@ fun HomeScreen(modifier: Modifier = Modifier, selectedCurrency: AppCurrency = Ap
     val savings = stringResource(R.string.example_savings)
     val helpLabel = stringResource(R.string.help)
     val settingsLabel = stringResource(R.string.settings)
-    val initialBudget = remember(context, groceries, savings) {
-        BudgetStorage.load(context) ?: BudgetSnapshot(
+    var loadResult by remember(context) { mutableStateOf(BudgetStorage.load(context)) }
+    val defaultBudget = remember(groceries, savings) {
+        BudgetSnapshot(
             bagNames = arrayListOf(groceries, savings),
             bagAmounts = arrayListOf("0.00", "0.00"),
             unallocatedAmount = "0.00",
             transactionHistoryJson = "[]"
         )
     }
-    var bagNames by rememberSaveable { mutableStateOf(ArrayList(initialBudget.bagNames)) }
-    var bagAmounts by rememberSaveable { mutableStateOf(ArrayList(initialBudget.bagAmounts)) }
-    var unallocatedAmount by rememberSaveable { mutableStateOf(initialBudget.unallocatedAmount) }
+    if (loadResult is BudgetLoadResult.Failure) {
+        BudgetRecoveryScreen(
+            onRetry = { loadResult = BudgetStorage.load(context) },
+            onReset = {
+                val reset = BudgetStorage.reset(context, defaultBudget)
+                if (reset) loadResult = BudgetStorage.load(context)
+                reset
+            }
+        )
+        return
+    }
+    val initialBudget = (loadResult as? BudgetLoadResult.Success)?.snapshot ?: defaultBudget
+    var budget by remember { mutableStateOf(initialBudget) }
+    val bagNames = budget.bagNames
+    val bagAmounts = budget.bagAmounts
+    val unallocatedAmount = budget.unallocatedAmount
+    val updateBudget: (BudgetSnapshot) -> Unit = { snapshot ->
+        if (BudgetStorage.save(context, snapshot)) budget = snapshot
+        else loadResult = BudgetStorage.load(context)
+    }
     var editingBagIndex by rememberSaveable { mutableStateOf<Int?>(null) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     var showNewBag by rememberSaveable { mutableStateOf(false) }
@@ -134,27 +150,14 @@ fun HomeScreen(modifier: Modifier = Modifier, selectedCurrency: AppCurrency = Ap
     var showMoneyAction by rememberSaveable { mutableStateOf(false) }
     var subtractingMoney by rememberSaveable { mutableStateOf(false) }
     var transactionAmount by rememberSaveable { mutableStateOf("") }
-    var transactionHistoryJson by rememberSaveable {
-        mutableStateOf(initialBudget.transactionHistoryJson)
-    }
-    LaunchedEffect(bagNames, bagAmounts, unallocatedAmount, transactionHistoryJson) {
-        BudgetStorage.save(
-            context,
-            BudgetSnapshot(bagNames, bagAmounts, unallocatedAmount, transactionHistoryJson)
-        )
-    }
     val parsedAmount = newAmount.text.toBigDecimalOrNull()
     val exceedsAvailableFunds = editingBagIndex?.let { index ->
         parsedAmount != null &&
             parsedAmount > bagAmounts[index].toBigDecimal() + unallocatedAmount.toBigDecimal()
     } ?: false
-    val validAmount = parsedAmount != null && parsedAmount.signum() >= 0 &&
-        parsedAmount.scale() <= 2 && parsedAmount <= BigDecimal("999999999.99") &&
-        !exceedsAvailableFunds
+    val validAmount = BudgetRules.amount(newAmount.text) != null && !exceedsAvailableFunds
     val projectedUnallocated = editingBagIndex?.let { index ->
-        parsedAmount?.takeIf {
-            it.signum() >= 0 && it.scale() <= 2 && it <= BigDecimal("999999999.99")
-        }?.let { amount ->
+        BudgetRules.amount(newAmount.text)?.let { amount ->
             unallocatedAmount.toBigDecimal() + bagAmounts[index].toBigDecimal() - amount
         }
     }
@@ -261,17 +264,14 @@ fun HomeScreen(modifier: Modifier = Modifier, selectedCurrency: AppCurrency = Ap
                         val amount = if (editIndex == null) "0.00" else parsedAmount?.setScale(2)?.toPlainString()
                         if (newName.isNotBlank() && amount != null && (editIndex == null || validAmount)) {
                             if (editIndex == null) {
-                                bagNames = ArrayList(bagNames + newName.trim())
-                                bagAmounts = ArrayList(bagAmounts + amount)
+                                updateBudget(budget.copy(
+                                    bagNames = ArrayList(bagNames + newName.trim()),
+                                    bagAmounts = ArrayList(bagAmounts + amount)
+                                ))
                             } else {
-                                unallocatedAmount = (
-                                    unallocatedAmount.toBigDecimal() +
-                                        bagAmounts[editIndex].toBigDecimal() - amount.toBigDecimal()
-                                ).setScale(2).toPlainString()
-                                bagNames = ArrayList(bagNames).apply { set(editIndex, newName.trim()) }
-                                bagAmounts = ArrayList(bagAmounts).apply { set(editIndex, amount) }
+                                BudgetRules.allocate(budget, editIndex, newName, newAmount.text)?.let(updateBudget)
                             }
-                            val newBagIndex = bagNames.lastIndex
+                            val newBagIndex = bagNames.size
                             newName = ""
                             newAmount = TextFieldValue()
                             showNewBag = false
@@ -314,11 +314,7 @@ fun HomeScreen(modifier: Modifier = Modifier, selectedCurrency: AppCurrency = Ap
                         contentColor = MaterialTheme.colorScheme.onError
                     ),
                     onClick = {
-                        unallocatedAmount = (
-                            unallocatedAmount.toBigDecimal() + bagAmounts[index].toBigDecimal()
-                        ).setScale(2).toPlainString()
-                        bagNames = ArrayList(bagNames).apply { removeAt(index) }
-                        bagAmounts = ArrayList(bagAmounts).apply { removeAt(index) }
+                        BudgetRules.delete(budget, index)?.let(updateBudget)
                         transactionBagIndex = when {
                             transactionBagIndex == index -> null
                             transactionBagIndex != null && transactionBagIndex!! > index -> transactionBagIndex!! - 1
@@ -339,22 +335,11 @@ fun HomeScreen(modifier: Modifier = Modifier, selectedCurrency: AppCurrency = Ap
     }
     if (showMoneyAction && (!subtractingMoney || transactionBagIndex != null)) {
         val index = transactionBagIndex
-        val amountToMove = transactionAmount.toBigDecimalOrNull()
-        val currentAmount = if (subtractingMoney) {
-            bagAmounts[requireNotNull(index)].toBigDecimal()
-        } else {
-            unallocatedAmount.toBigDecimal()
-        }
-        val maxAmount = BigDecimal("999999999.99")
-        val amountIsValid = amountToMove != null &&
-            amountToMove.signum() > 0 &&
-            amountToMove.scale() <= 2 &&
-            amountToMove <= maxAmount &&
-            (if (subtractingMoney) {
-                amountToMove <= currentAmount
-            } else {
-                currentAmount + amountToMove <= maxAmount
-            })
+        val amountToMove = BudgetRules.amount(transactionAmount, positive = true)
+        val currentAmount = if (subtractingMoney) bagAmounts[requireNotNull(index)].toBigDecimal()
+            else unallocatedAmount.toBigDecimal()
+        val amountIsValid = amountToMove != null && (if (subtractingMoney) amountToMove <= currentAmount
+            else currentAmount + amountToMove <= BudgetRules.maxAmount)
 
         AlertDialog(
             onDismissRequest = {
@@ -399,20 +384,14 @@ fun HomeScreen(modifier: Modifier = Modifier, selectedCurrency: AppCurrency = Ap
                 Button(
                     enabled = amountIsValid,
                     onClick = {
-                        if (amountIsValid && amountToMove != null) {
-                            transactionHistoryJson = appendTransaction(
-                                transactionHistoryJson,
-                                type = if (subtractingMoney) "spending" else "income",
-                                amount = amountToMove,
-                                bagName = if (subtractingMoney) bagNames[requireNotNull(index)] else null
-                            )
-                            if (subtractingMoney) {
-                                bagAmounts = ArrayList(bagAmounts).apply {
-                                    set(requireNotNull(index), (currentAmount - amountToMove).setScale(2).toPlainString())
-                                }
+                        if (amountIsValid) {
+                            val timestamp = System.currentTimeMillis()
+                            val updated = if (subtractingMoney) {
+                                BudgetRules.spend(budget, requireNotNull(index), transactionAmount, timestamp)
                             } else {
-                                unallocatedAmount = (currentAmount + amountToMove).setScale(2).toPlainString()
+                                BudgetRules.income(budget, transactionAmount, timestamp)
                             }
+                            updated?.let(updateBudget)
                             showMoneyAction = false
                             transactionBagIndex = null
                             transactionAmount = ""
@@ -467,9 +446,11 @@ fun HomeScreen(modifier: Modifier = Modifier, selectedCurrency: AppCurrency = Ap
                     TextButton(
                         onClick = {
                             context.startActivity(
-                                Intent(context, TransactionHistoryActivity::class.java).apply {
-                                    putExtra(TransactionHistoryActivity.EXTRA_HISTORY, transactionHistoryJson)
-                                }
+                                Intent(context, TransactionHistoryActivity::class.java)
+                                    .putExtra(
+                                        TransactionHistoryActivity.EXTRA_HISTORY_JSON,
+                                        budget.transactionHistoryJson
+                                    )
                             )
                         },
                         colors = ButtonDefaults.textButtonColors(contentColor = SoftNeutral)
@@ -595,23 +576,35 @@ fun HomeScreen(modifier: Modifier = Modifier, selectedCurrency: AppCurrency = Ap
                     ExampleMoneyBag(
                         name = bagNames[index],
                         amount = currency.format(bagAmounts[index].toBigDecimal()),
-                        modifier = Modifier.pointerInput(index, bagNames[index], bagAmounts[index]) {
-                            detectTapGestures(onTap = {
+                        modifier = Modifier.combinedClickable(
+                            onClickLabel = stringResource(
+                                if (waitingForBag) R.string.spend_bag_action else R.string.edit_bag_action,
+                                bagNames[index]
+                            ),
+                            onLongClickLabel = stringResource(R.string.edit_bag_action, bagNames[index]),
+                            onClick = {
                                 if (waitingForBag) {
                                     transactionBagIndex = index
                                     waitingForBag = false
                                     transactionAmount = ""
                                     showMoneyAction = true
+                                } else {
+                                    editingBagIndex = index
+                                    newName = bagNames[index]
+                                    newAmount = TextFieldValue(bagAmounts[index])
+                                    confirmDelete = false
+                                    showNewBag = true
                                 }
-                            }, onLongPress = {
+                            },
+                            onLongClick = {
                                 waitingForBag = false
                                 editingBagIndex = index
                                 newName = bagNames[index]
                                 newAmount = TextFieldValue(bagAmounts[index])
                                 confirmDelete = false
                                 showNewBag = true
-                            })
-                        }
+                            }
+                        )
                     )
                 }
                 item(key = "add_bag") {
@@ -662,23 +655,6 @@ fun HomeScreen(modifier: Modifier = Modifier, selectedCurrency: AppCurrency = Ap
             }
         }
     }
-}
-
-private fun appendTransaction(
-    historyJson: String,
-    type: String,
-    amount: BigDecimal,
-    bagName: String?
-): String {
-    val history = JSONArray(historyJson)
-    history.put(
-        JSONObject()
-            .put("type", type)
-            .put("amount", amount.setScale(2).toPlainString())
-            .put("bagName", bagName ?: "")
-            .put("timestamp", System.currentTimeMillis())
-    )
-    return history.toString()
 }
 
 @Composable
