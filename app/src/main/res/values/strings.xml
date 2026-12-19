@@ -71,4 +71,15 @@
     <string name="reset_budget_warning">Start a new budget? The unreadable snapshot will be kept locally as a recovery copy. If the copy cannot be saved, the original will not be replaced.</string>
     <string name="edit_bag_action">Edit %1$s</string>
     <string name="spend_bag_action">Select %1$s for spending</string>
+    <string name="undo_last_transaction">Undo last transaction</string>
+    <string name="delete_transaction_title">Delete transaction?</string>
+    <string name="reverse_and_delete">Reverse and delete</string>
+    <string name="delete_transaction_action">Delete transaction %1$d: %2$s, %3$s, %4$s</string>
+    <string name="undo_income_description">Undo income of %1$s? This subtracts it from Left to budget.</string>
+    <string name="undo_spending_description">Undo spending of %1$s from “%2$s”? This returns it to that bag.</string>
+    <string name="undo_removes_record">This reverses the selected transaction and removes its record from History. Later transactions will not be removed or replayed.</string>
+    <string name="undo_unavailable">Cannot safely undo this transaction. Income needs enough Left to budget. Spending needs an unchanged original bag and a balance within the limit. Older spending records without a bag reference cannot be undone. No balances or history have changed.</string>
+    <string name="transaction_undone">Transaction undone.</string>
+    <string name="undo_failed">The transaction could not be reversed, or the saved budget changed. No changes were made by this action. History has been refreshed; review it and try again.</string>
+    <string name="help_undo">Open History to use Undo last transaction, or tap the red X beside any record. Review the details and confirm Reverse and delete to reverse its balance change and remove the record. Editing or deleting its bag prevents spending undo. Income undo needs enough Left to budget.</string>
 </resources>

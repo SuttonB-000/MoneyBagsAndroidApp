@@ -37,6 +37,13 @@ internal object BudgetCodec {
                 requireNotNull(BudgetRules.amount(amount, positive = true))
                 require(transaction.get("bagName") is String)
                 require(transaction.getLong("timestamp") > 0)
+                // Legacy records have no reference. Never infer one from a possibly reused name.
+                if (transaction.has("undoBagIndex")) {
+                    val target = transaction.get("undoBagIndex") as? Int
+                    require(transaction.getString("type") == "spending")
+                    require(target != null && target in names.indices)
+                    require(names[target] == transaction.getString("bagName"))
+                }
             }
             BudgetLoadResult.Success(BudgetSnapshot(names, amounts, unallocated, history.toString()))
         } catch (error: Exception) {

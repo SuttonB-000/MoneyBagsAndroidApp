@@ -25,6 +25,9 @@ Home Screen / Main Activity
 - Use **Add Income** to add money to Left to budget.
 - Use **Track Spending** to select a bag and subtract a spending amount.
 - Use **History** to view the saved income and spending records.
+- Inside **History**, use **Undo last transaction** for the newest record or the red X beside any record to select it. **Reverse and delete** reverses its original balance change and removes only that record, without replaying later transactions. Income undo requires sufficient Left to budget; spending undo requires an intact bag reference and a resulting balance within the existing limit. All changes save together.
+- History reads and updates BudgetStorage directly; do not pass a detached history-only copy through an Intent for editing. Main reloads the saved budget on resume and discards stale dialog selections only when the budget changed. Transaction selection uses its original JSON array position and expected snapshot; never identify a transaction by amount or timestamp alone.
+- New spending records include optional `undoBagIndex` metadata in the existing JSON snapshot. Saving a bag edit or deleting it invalidates references to that bag; deletion shifts other references. Do not infer identities from bag names. Legacy records remain readable, but spending without a reference cannot be undone.
 - Bag names, balances, Left to budget, and transaction history are saved locally in a SharedPreferences JSON snapshot.
 Settings / Secondary Activity
 - Support the existing light and dark theme options.
@@ -99,7 +102,7 @@ Current project configuration: `:app` module, package/application ID `com.exampl
 ## Session Handoff — 2026-11-30
 
 - Added `HelpActivity`, launched from Main and Settings. It is display-only and explains the app purpose, controls, and preference effects.
-- Added `TransactionHistoryActivity` as the fourth activity. Main passes transaction records through an Intent; successful Add Income and Track Spending operations create timestamped records, and History displays the entries and income/spending totals.
+- Added `TransactionHistoryActivity` as the fourth activity. Successful Add Income and Track Spending operations create timestamped records, and History displays the entries and income/spending totals. History now reads the shared budget snapshot directly rather than receiving records through an Intent.
 - Added `BudgetStorage` to persist bag names, balances, Left to budget, and transaction history together as a JSON snapshot in SharedPreferences.
 - Updated README and docs to reflect the current four-activity app, transaction history, and persistence. Main also now uses a gear button for Settings, a circled question-mark button for Help, and centered bag names.
 - Created `MoneyBags_Submission.zip` without `AGENTS.md`, local configuration, IDE files, Git metadata, or build caches. It includes an empty top-level `screenshots/` folder. The archive passed `unzip -t`.

@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
@@ -38,6 +39,86 @@ class BudgetFlowTest {
         preferences.edit().remove("budget_snapshot").commit()
     }
     @After fun restoreOriginal() { preferences.edit().putString("budget_snapshot", original).commit() }
+
+    @Test fun undoIncomeSurvivesRecreationAndUpdatesHistory() {
+        BudgetStorage.save(context, BudgetSnapshot(arrayListOf("Food"), arrayListOf("10.00"), "0.00", "[]"))
+        ActivityScenario.launch(MainActivity::class.java).use { home ->
+            compose.onNodeWithText("Add Income").performClick()
+            compose.onNode(hasSetTextAction()).performTextInput("12.34")
+            compose.onNodeWithText("Add", substring = false).performClick()
+            home.recreate()
+            awaitText("Add Income")
+            compose.onNodeWithText("Undo last transaction").assertDoesNotExist()
+            compose.onNodeWithText("History", substring = false).performClick()
+            awaitText("Undo last transaction")
+            compose.onNodeWithText("Undo last transaction").performClick()
+            compose.onNodeWithText("Reverse and delete", substring = false).performClick()
+            awaitText("Transaction undone.")
+            val saved = (BudgetStorage.load(context) as BudgetLoadResult.Success).snapshot
+            assertEquals("0.00", saved.unallocatedAmount)
+            assertEquals(listOf("10.00"), saved.bagAmounts)
+            assertEquals(0, JSONArray(saved.transactionHistoryJson).length())
+            awaitText("No income or spending has been recorded yet.")
+            compose.onNodeWithText("Back", substring = false).performClick()
+            awaitText("Left to budget: ${AppPreferences.getCurrency(context).formatter().format(java.math.BigDecimal("0.00"))}")
+            // A subsequent operation must use the refreshed balance, not the pre-undo snapshot.
+            compose.onNodeWithText("Add Income").performClick()
+            compose.onNode(hasSetTextAction()).performTextInput("1")
+            compose.onNodeWithText("Add", substring = false).performClick()
+            assertEquals("1.00", (BudgetStorage.load(context) as BudgetLoadResult.Success).snapshot.unallocatedAmount)
+        }
+    }
+
+    @Test fun historyRecreationCancelsPendingDeletionAndKeepsCompletedDeletion() {
+        val original = requireNotNull(BudgetRules.income(
+            BudgetSnapshot(arrayListOf("Food"), arrayListOf("10.00"), "0.00", "[]"), "5", 1234))
+        BudgetStorage.save(context, original)
+        ActivityScenario.launch(TransactionHistoryActivity::class.java).use { history ->
+            compose.onNodeWithContentDescription("Delete transaction 1:", substring = true).performClick()
+            compose.onNodeWithText("Delete transaction?", substring = false).assertIsDisplayed()
+            history.recreate()
+            awaitText("Undo last transaction")
+            compose.onNodeWithText("Delete transaction?", substring = false).assertDoesNotExist()
+            assertEquals(original, (BudgetStorage.load(context) as BudgetLoadResult.Success).snapshot)
+            compose.onNodeWithContentDescription("Delete transaction 1:", substring = true).performClick()
+            compose.onNodeWithText("Reverse and delete", substring = false).performClick()
+            history.recreate()
+            awaitText("No income or spending has been recorded yet.")
+            assertEquals("0.00", (BudgetStorage.load(context) as BudgetLoadResult.Success).snapshot.unallocatedAmount)
+        }
+    }
+
+    @Test fun homeResumeKeepsUnchangedDraftButDiscardsSelectionAfterExternalBudgetChange() {
+        val original = BudgetSnapshot(arrayListOf("Food"), arrayListOf("10.00"), "5.00", "[]")
+        BudgetStorage.save(context, original)
+        ActivityScenario.launch(MainActivity::class.java).use { home ->
+            compose.onNodeWithText("Food").performClick()
+            compose.onNodeWithText("Edit Money Bag").assertIsDisplayed()
+            home.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
+            home.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
+            awaitText("Edit Money Bag")
+            home.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
+            BudgetStorage.save(context, requireNotNull(BudgetRules.delete(original, 0)))
+            home.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
+            awaitText("Left to budget: ${AppPreferences.getCurrency(context).formatter().format(java.math.BigDecimal("15.00"))}")
+            compose.onNodeWithText("Edit Money Bag").assertDoesNotExist()
+        }
+    }
+
+    @Test fun recreatedHomeRejectsRestoredSelectionForDeletedBag() {
+        val original = BudgetSnapshot(arrayListOf("Food", "Rent"), arrayListOf("10.00", "30.00"), "5.00", "[]")
+        BudgetStorage.save(context, original)
+        ActivityScenario.launch(MainActivity::class.java).use { home ->
+            compose.onNodeWithText("Rent").performClick()
+            compose.onNodeWithText("Edit Money Bag").assertIsDisplayed()
+            home.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
+            BudgetStorage.save(context, requireNotNull(BudgetRules.delete(original, 1)))
+            home.recreate()
+            home.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
+            awaitText("Left to budget: ${AppPreferences.getCurrency(context).formatter().format(java.math.BigDecimal("35.00"))}")
+            compose.onNodeWithText("Edit Money Bag").assertDoesNotExist()
+        }
+    }
 
     @Test fun immediateHistoryUsesPersistedTransactionAndHomeSurvivesRecreation() {
         BudgetStorage.save(context, BudgetSnapshot(arrayListOf("Food"), arrayListOf("10.00"), "0.00", "[]"))

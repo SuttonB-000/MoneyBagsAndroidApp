@@ -79,6 +79,7 @@ class MainActivity : ComponentActivity() {
     private var darkModeEnabled by mutableStateOf(false)
     private var textScale by mutableStateOf(AppPreferences.DEFAULT_TEXT_SCALE)
     private var selectedCurrency by mutableStateOf(AppCurrency.USD)
+    private var budgetRefreshKey by mutableIntStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -88,13 +89,14 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         setContent {
             MoneyBagsTheme(darkTheme = darkModeEnabled, textScale = textScale) {
-                HomeScreen(selectedCurrency = selectedCurrency)
+                HomeScreen(selectedCurrency = selectedCurrency, refreshKey = budgetRefreshKey)
             }
         }
     }
 
     override fun onResume() {
         super.onResume()
+        budgetRefreshKey++
         darkModeEnabled = AppPreferences.isDarkModeEnabled(this)
         textScale = AppPreferences.getTextScale(this)
         selectedCurrency = AppPreferences.getCurrency(this)
@@ -102,13 +104,13 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun HomeScreen(modifier: Modifier = Modifier, selectedCurrency: AppCurrency = AppCurrency.USD) {
+fun HomeScreen(modifier: Modifier = Modifier, selectedCurrency: AppCurrency = AppCurrency.USD, refreshKey: Int = 0) {
     val context = LocalContext.current
     val groceries = stringResource(R.string.example_groceries)
     val savings = stringResource(R.string.example_savings)
     val helpLabel = stringResource(R.string.help)
     val settingsLabel = stringResource(R.string.settings)
-    var loadResult by remember(context) { mutableStateOf(BudgetStorage.load(context)) }
+    var loadResult by remember(context, refreshKey) { mutableStateOf(BudgetStorage.load(context)) }
     val defaultBudget = remember(groceries, savings) {
         BudgetSnapshot(
             bagNames = arrayListOf(groceries, savings),
@@ -129,7 +131,7 @@ fun HomeScreen(modifier: Modifier = Modifier, selectedCurrency: AppCurrency = Ap
         return
     }
     val initialBudget = (loadResult as? BudgetLoadResult.Success)?.snapshot ?: defaultBudget
-    var budget by remember { mutableStateOf(initialBudget) }
+    var budget by remember(context) { mutableStateOf(initialBudget) }
     val bagNames = budget.bagNames
     val bagAmounts = budget.bagAmounts
     val unallocatedAmount = budget.unallocatedAmount
@@ -150,13 +152,29 @@ fun HomeScreen(modifier: Modifier = Modifier, selectedCurrency: AppCurrency = Ap
     var showMoneyAction by rememberSaveable { mutableStateOf(false) }
     var subtractingMoney by rememberSaveable { mutableStateOf(false) }
     var transactionAmount by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(refreshKey) {
+        // History can now edit the saved budget. Keep drafts when nothing changed,
+        // but discard stale bag selections before displaying an updated snapshot.
+        if (budget != initialBudget ||
+            editingBagIndex?.let { it !in bagAmounts.indices } == true ||
+            transactionBagIndex?.let { it !in bagAmounts.indices } == true
+        ) {
+            editingBagIndex = null
+            confirmDelete = false
+            showNewBag = false
+            transactionBagIndex = null
+            waitingForBag = false
+            showMoneyAction = false
+            budget = initialBudget
+        }
+    }
     val parsedAmount = newAmount.text.toBigDecimalOrNull()
-    val exceedsAvailableFunds = editingBagIndex?.let { index ->
+    val exceedsAvailableFunds = editingBagIndex?.takeIf { it in bagAmounts.indices }?.let { index ->
         parsedAmount != null &&
             parsedAmount > bagAmounts[index].toBigDecimal() + unallocatedAmount.toBigDecimal()
     } ?: false
     val validAmount = BudgetRules.amount(newAmount.text) != null && !exceedsAvailableFunds
-    val projectedUnallocated = editingBagIndex?.let { index ->
+    val projectedUnallocated = editingBagIndex?.takeIf { it in bagAmounts.indices }?.let { index ->
         BudgetRules.amount(newAmount.text)?.let { amount ->
             unallocatedAmount.toBigDecimal() + bagAmounts[index].toBigDecimal() - amount
         }
@@ -165,6 +183,7 @@ fun HomeScreen(modifier: Modifier = Modifier, selectedCurrency: AppCurrency = Ap
     val currencySymbol = selectedCurrency.symbol
     val bagGridState = rememberLazyGridState()
     val coroutineScope = rememberCoroutineScope()
+
     val openNewBag: () -> Unit = {
         waitingForBag = false
         editingBagIndex = null
@@ -183,7 +202,9 @@ fun HomeScreen(modifier: Modifier = Modifier, selectedCurrency: AppCurrency = Ap
         }
     }
 
-    if (showNewBag && !confirmDelete) {
+    if (showNewBag && !confirmDelete &&
+        (editingBagIndex == null || editingBagIndex?.let { it in bagAmounts.indices } == true)
+    ) {
         AlertDialog(
             onDismissRequest = { showNewBag = false },
             title = {
@@ -301,7 +322,7 @@ fun HomeScreen(modifier: Modifier = Modifier, selectedCurrency: AppCurrency = Ap
             }
         )
     }
-    if (confirmDelete && editingBagIndex != null) {
+    if (confirmDelete && editingBagIndex?.let { it in bagAmounts.indices } == true) {
         val index = editingBagIndex!!
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
@@ -333,7 +354,7 @@ fun HomeScreen(modifier: Modifier = Modifier, selectedCurrency: AppCurrency = Ap
             }
         )
     }
-    if (showMoneyAction && (!subtractingMoney || transactionBagIndex != null)) {
+    if (showMoneyAction && (!subtractingMoney || transactionBagIndex?.let { it in bagAmounts.indices } == true)) {
         val index = transactionBagIndex
         val amountToMove = BudgetRules.amount(transactionAmount, positive = true)
         val currentAmount = if (subtractingMoney) bagAmounts[requireNotNull(index)].toBigDecimal()
@@ -445,13 +466,7 @@ fun HomeScreen(modifier: Modifier = Modifier, selectedCurrency: AppCurrency = Ap
                     Spacer(modifier = Modifier.weight(1f))
                     TextButton(
                         onClick = {
-                            context.startActivity(
-                                Intent(context, TransactionHistoryActivity::class.java)
-                                    .putExtra(
-                                        TransactionHistoryActivity.EXTRA_HISTORY_JSON,
-                                        budget.transactionHistoryJson
-                                    )
-                            )
+                            context.startActivity(Intent(context, TransactionHistoryActivity::class.java))
                         },
                         colors = ButtonDefaults.textButtonColors(contentColor = SoftNeutral)
                     ) {
@@ -561,6 +576,7 @@ fun HomeScreen(modifier: Modifier = Modifier, selectedCurrency: AppCurrency = Ap
                     style = MaterialTheme.typography.bodyMedium
                 )
             }
+
             LazyVerticalGrid(
                 columns = GridCells.Fixed(2),
                 state = bagGridState,

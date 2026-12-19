@@ -11,6 +11,7 @@ Money Bags is an Android budgeting app for organizing money into named categorie
 - Add income to **Left to budget** with **Add Income**.
 - Record spending by choosing **Track Spending**, tapping a bag, and entering an amount.
 - Open **History** to review recorded income and spending, including totals and timestamps.
+- Inside **History**, use **Undo last transaction** for the newest record or the red X beside any record to reverse and delete that specific transaction, including after reopening the app.
 - Edit a bag's balance. An increase uses funds from **Left to budget**; a decrease returns funds there. The edit dialog previews the resulting amount left to budget and prevents increasing a bag beyond the available funds.
 - Deleting a bag requires confirmation and returns its balance to **Left to budget**.
 - Open Help from the home screen or Settings for app instructions and preference explanations.
@@ -33,6 +34,10 @@ Edit a bag's balance to move money between it and **Left to budget**. Increasing
 ### Review activity
 
 Choose **History** on the home screen to view saved income and spending records, with timestamps and totals.
+
+Inside **History**, choose **Undo last transaction** to review the newest record, or tap the red X beside any record to select that specific transaction. Review its details and confirm **Reverse and delete**. Income reversal subtracts the original amount from **Left to budget**; spending reversal returns the original amount to its bag. Only the selected record is removed; later transactions are kept and are not replayed. History totals update immediately, and the home-screen balances refresh when you return. Cancel leaves everything unchanged.
+
+Income undo requires enough **Left to budget**. Saving an edit to a bag or deleting it prevents undoing its earlier spending records, even if the bag is later recreated with the same name. Older spending records saved before undo was added have no reliable bag reference and cannot be undone. Unsafe undo attempts leave balances and history unchanged; the dialog explains the restrictions.
 
 ### Change settings
 

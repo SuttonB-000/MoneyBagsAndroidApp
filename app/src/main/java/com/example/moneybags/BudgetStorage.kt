@@ -2,7 +2,8 @@ package com.example.moneybags
 
 import android.content.Context
 
-// Retain the existing on-device schema; all changes are saved as one snapshot.
+// Retain the snapshot structure; spending records may have an optional undoBagIndex.
+// All balance, history, and undo-reference changes are saved together.
 data class BudgetSnapshot(
     val bagNames: ArrayList<String>,
     val bagAmounts: ArrayList<String>,
@@ -28,5 +29,8 @@ object BudgetStorage {
 
     fun load(context: Context): BudgetLoadResult = store(context).load()
     fun save(context: Context, snapshot: BudgetSnapshot): Boolean = store(context).save(snapshot)
+
+    fun undoTransaction(context: Context, expected: BudgetSnapshot, expectedHistory: String, transactionIndex: Int): BudgetSnapshot? =
+        store(context).undoTransaction(expected, expectedHistory, transactionIndex)
     fun reset(context: Context, snapshot: BudgetSnapshot): Boolean = store(context).reset(snapshot)
 }

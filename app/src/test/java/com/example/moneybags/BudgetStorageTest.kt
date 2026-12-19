@@ -73,6 +73,53 @@ class BudgetStorageTest {
         assertEquals(original, raw)
     }
 
+    @Test fun invalidOptionalUndoReferencesBlockLoadingWithoutReplacingData() {
+        val spent = requireNotNull(BudgetRules.spend(
+            BudgetSnapshot(arrayListOf("Food"), arrayListOf("10.00"), "0.00", "[]"), 0, "1", 1234))
+        listOf<Any>(-1, 1, "0", 0.5, org.json.JSONObject.NULL).forEach { index ->
+            val snapshot = org.json.JSONObject(BudgetCodec.encode(spent))
+            snapshot.getJSONArray("transactions").getJSONObject(0).put("undoBagIndex", index)
+            assertTrue(index.toString(), BudgetCodec.load(snapshot.toString()) is BudgetLoadResult.Failure)
+        }
+    }
+
+    @Test fun persistedUndoRejectsStaleStateRepeatedSelectionAndWriteFailure() {
+        var raw: String? = null
+        var writable = true
+        val store = SnapshotStore({ raw }, { if (writable) { raw = it; true } else false }, { true })
+        val original = BudgetSnapshot(arrayListOf("Food"), arrayListOf("0.00"), "0.00", "[]")
+        val added = requireNotNull(BudgetRules.income(original, "5", 1234))
+        assertTrue(store.save(added))
+        writable = false
+        assertNull(store.undoLast(added, added.transactionHistoryJson))
+        assertEquals(added, (store.load() as BudgetLoadResult.Success).snapshot)
+        writable = true
+        assertEquals(original, store.undoLast(added, added.transactionHistoryJson))
+        assertNull(store.undoLast(added, added.transactionHistoryJson))
+        val newer = requireNotNull(BudgetRules.income(added, "1", 1235))
+        assertTrue(store.save(newer))
+        assertNull(store.undoLast(added, added.transactionHistoryJson))
+        assertEquals(newer, (store.load() as BudgetLoadResult.Success).snapshot)
+        raw = "broken"
+        assertNull(store.undoLast(newer, newer.transactionHistoryJson))
+        assertEquals("broken", raw)
+    }
+
+    @Test fun selectedUndoPersistsOnlyChosenRecordAndRejectsRepeatAfterReload() {
+        var raw: String? = null
+        val store = SnapshotStore({ raw }, { raw = it; true }, { true })
+        val original = BudgetSnapshot(arrayListOf("Food"), arrayListOf("20.00"), "0.00", "[]")
+        val first = requireNotNull(BudgetRules.spend(original, 0, "2", 1234))
+        val second = requireNotNull(BudgetRules.income(first, "5", 1235))
+        assertTrue(store.save(second))
+        val reversed = requireNotNull(store.undoTransaction(second, second.transactionHistoryJson, 0))
+        assertEquals(listOf("20.00"), reversed.bagAmounts)
+        assertEquals("5.00", reversed.unallocatedAmount)
+        val reloaded = SnapshotStore({ raw }, { raw = it; true }, { true })
+        assertEquals(reversed, (reloaded.load() as BudgetLoadResult.Success).snapshot)
+        assertNull(reloaded.undoTransaction(second, second.transactionHistoryJson, 0))
+    }
+
     @Test fun missingAndMalformedAreDifferent() {
         assertEquals(BudgetLoadResult.Missing, BudgetCodec.load(null))
         val raw = "{broken budget"

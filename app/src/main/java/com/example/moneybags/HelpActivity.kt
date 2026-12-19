@@ -106,6 +106,7 @@ private fun HelpScreen(onBack: () -> Unit) {
             )
             Text("• ${stringResource(R.string.help_add_money)}")
             Text("• ${stringResource(R.string.help_subtract_money)}")
+            Text("• ${stringResource(R.string.help_undo)}")
 
             Text(
                 stringResource(R.string.help_preferences_title),
